@@ -603,7 +603,6 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     procesarTiradaCarta(jugador, cartaId, socket);
   });
-
   socket.on('disconnect', () => {
     if (estado.fase === 'ESPERANDO') {
       estado.jugadores = estado.jugadores.filter(j => j.id !== socket.id);
@@ -611,13 +610,22 @@ io.on('connection', (socket) => {
       let j = estado.jugadores.find(j => j.id === socket.id);
       if (j) j.desconectado = true;
     }
+
     const humanosActivos = estado.jugadores.filter(j => !j.esBot && !j.desconectado);
     if (humanosActivos.length === 0) {
-      estado.fase = 'ESPERANDO';
-      estado.jugadores = [];
+      // Esperamos 15 minutos antes de borrar la partida por si solo bloqueaste la pantalla
+      setTimeout(() => {
+        const siguenDesconectados = estado.jugadores.filter(j => !j.esBot && !j.desconectado).length === 0;
+        if (siguenDesconectados) {
+          estado.fase = 'ESPERANDO';
+          estado.jugadores = [];
+        }
+      }, 15 * 60 * 1000);
     }
     actualizarTodos();
   });
+
+
 });
 
 const PORT = process.env.PORT || 3000;
