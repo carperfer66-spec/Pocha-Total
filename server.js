@@ -29,7 +29,7 @@ app.use('/cartas', express.static(path.join(__dirname, 'cartas')));
 
 const PALOS = ['Oros', 'Copas', 'Espadas', 'Bastos'];
 const FUERZA = { 1: 14, 3: 13, 12: 12, 11: 11, 10: 10, 7: 7, 6: 6, 5: 5, 4: 4, 2: 2 };
-const NOMBRES_BOTS = ['🤖 Bot Ana', '🤖 Bot Carlos', '🤖 Bot Elena', '🤖 Bot David', '🤖 Bot Lucía', '🤖 Bot Marcos', '🤖 Bot Sara'];
+const NOMBRES_BOTS = ['🤖 Evaristo', '🤖 Agapito', '🤖 Sagrario', '🤖 Eustaquio', '🤖 Saturnino', '🤖 Marcial', '🤖 Benito'];
 
 let estado = {
   jugadores: [],
