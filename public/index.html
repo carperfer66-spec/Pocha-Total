@@ -159,6 +159,20 @@
 
       <div id="configPartida" style="margin: 12px auto; max-width: 320px; padding: 10px; background: rgba(0,0,0,0.35); border-radius: 10px; text-align: left; font-size: 14px;">
         <div style="margin-bottom: 8px;">
+                  <div style="margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.15);">
+          <strong>👥 Jugadores en la mesa (rellena con Bots):</strong>
+          <select id="cfg-total-jugadores" style="width: 100%; padding: 6px; margin-top: 4px; border-radius: 6px; font-weight: bold;">
+            <option value="4" selected>4 jugadores (10 cartas máx.)</option>
+            <option value="5">5 jugadores (8 cartas máx.)</option>
+            <option value="6">6 jugadores (6 cartas máx.)</option>
+            <option value="7">7 jugadores (5 cartas máx.)</option>
+            <option value="8">8 jugadores (5 cartas máx.)</option>
+          </select>
+          <div style="font-size: 11px; color: #fde047; margin-top: 4px;">
+            * Si faltan humanos al empezar, se completará la mesa con Bots automáticamente.
+          </div>
+        </div>
+
           <strong>Rondas de 1 carta (subida y bajada):</strong>
           <select id="cfg-una-carta" style="width: 100%; padding: 6px; margin-top: 4px; border-radius: 6px;">
             <option value="true" selected>Todos son mano (1 ronda por jugador)</option>
@@ -215,7 +229,7 @@
         </div>
       </div>
 
-      <button id="btnEmpezar" onclick="enviarConfiguracionYEmpezar()">Empezar Partida (4-8 jug.)</button>
+      <button id="btnEmpezar" onclick="enviarConfiguracionYEmpezar()">🚀 Empezar Partida (con Bots si faltan)</button>
     </div>
 <div class="panel jugadores" id="listaJugadores"></div>
 
@@ -309,7 +323,8 @@
       document.getElementById('wrap-bloque-3').style.display = num >= 3 ? 'block' : 'none';
     }
 
-    function enviarConfiguracionYEmpezar() {
+       function enviarConfiguracionYEmpezar() {
+      const totalJugadores = parseInt(document.getElementById('cfg-total-jugadores').value, 10);
       const unaCartaTodosMano = document.getElementById('cfg-una-carta').value === 'true';
       const numTodas = parseInt(document.getElementById('cfg-num-todas').value, 10);
       const selects = document.querySelectorAll('.modo-todas');
@@ -318,12 +333,14 @@
       const dobleOrosSoloTodas = dobleOros && document.getElementById('cfg-doble-solo-todas').checked;
 
       socket.emit('empezarPartida', { 
+        totalJugadores: totalJugadores,
         unaCartaTodosMano: unaCartaTodosMano, 
         rondasTodas: rondasTodas,
         dobleOros: dobleOros,
         dobleOrosSoloTodas: dobleOrosSoloTodas
       });
     }
+
 
     function confirmarReinicio() {
       if (confirm('¿Seguro que quieres reiniciar la partida y volver al menú inicial?')) {
