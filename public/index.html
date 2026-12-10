@@ -148,10 +148,14 @@
    <div id="juego" style="display:none;">
     <div class="panel">
      <div class="panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <div id="infoRonda" style="font-weight:bold; font-size:14px; text-align:left;">Esperando jugadores...</div>
-        <button id="btnReiniciar" onclick="confirmarReinicio()" style="background:#dc2626; color:white; font-size:12px; padding:6px 10px; margin:0; display:none;">🔄 Reiniciar</button>
+        <div style="display:flex; gap:6px;">
+          <button id="btnSonido" onclick="alternarSonido()" style="background:#2563eb; color:white; font-size:12px; padding:6px 10px; margin:0;">🔊</button>
+          <button id="btnReiniciar" onclick="confirmarReinicio()" style="background:#dc2626; color:white; font-size:12px; padding:6px 10px; margin:0; display:none;">🔄 Reiniciar</button>
+        </div>
       </div>
+
       <div id="triunfoBox" style="margin-top:6px; font-size:14px;"></div>
       <div id="avisoAnfitrion" style="display:none; margin-top:8px; font-size:13px; color:#fef08a;">
         ⏳ Esperando a que el anfitrión configure e inicie la partida...
@@ -294,6 +298,65 @@
 
     
     let miId = null;
+        // ==========================================
+    // EFECTOS DE SONIDO (WEB AUDIO API)
+    // ==========================================
+    let sonidoActivo = true;
+    let audioCtx = null;
+    let prevCartasMesa = 0;
+    let prevEraMiTurno = false;
+    let prevFase = 'ESPERANDO';
+
+    function alternarSonido() {
+      sonidoActivo = !sonidoActivo;
+      const btn = document.getElementById('btnSonido');
+      btn.innerText = sonidoActivo ? '🔊' : '🔇';
+      btn.style.background = sonidoActivo ? '#2563eb' : '#4b5563';
+      if (sonidoActivo) reproducirTono(520, 0.08, 'sine');
+    }
+
+    function reproducirTono(frecuencia, duracion, tipo = 'sine', retraso = 0) {
+      if (!sonidoActivo) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = tipo;
+        osc.frequency.setValueAtTime(frecuencia, audioCtx.currentTime + retraso);
+
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime + retraso);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + retraso + duracion);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + retraso);
+        osc.stop(audioCtx.currentTime + retraso + duracion);
+      } catch (e) {}
+    }
+
+    function sonarCarta() {
+      reproducirTono(160, 0.06, 'triangle');
+      reproducirTono(110, 0.05, 'sine', 0.03);
+    }
+
+    function sonarMiTurno() {
+      reproducirTono(587.33, 0.12, 'sine', 0);     // Re
+      reproducirTono(880, 0.18, 'sine', 0.12);     // La
+    }
+
+    function sonarAciertoRonda() {
+      reproducirTono(523.25, 0.12, 'triangle', 0);    // Do
+      reproducirTono(659.25, 0.12, 'triangle', 0.12); // Mi
+      reproducirTono(783.99, 0.25, 'triangle', 0.24); // Sol
+    }
+
+    function sonarFalloRonda() {
+      reproducirTono(311.13, 0.18, 'sawtooth', 0);    // Mi bemol
+      reproducirTono(261.63, 0.30, 'sawtooth', 0.18); // Do grave
+    }
+
 
     // Orden por palo y fuerza en la Pocha
     const ORDEN_PALO = { Oros: 1, Copas: 2, Espadas: 3, Bastos: 4 };
@@ -374,6 +437,29 @@
 
     socket.on('estado', (st) => {
       miId = st.miId;
+      // Disparadores de sonido automáticos
+      if (st.mesa.length > prevCartasMesa) {
+        sonarCarta();
+      }
+      prevCartasMesa = st.mesa.length;
+
+      const esMiTurnoAhora = st.esMiTurno && (st.fase === 'APOSTANDO' || st.fase === 'JUGANDO' || st.fase === 'ELIGIENDO_PINTE');
+      if (esMiTurnoAhora && !prevEraMiTurno) {
+        sonarMiTurno();
+      }
+      prevEraMiTurno = esMiTurnoAhora;
+
+      if ((st.fase === 'FIN_RONDA' || st.fase === 'FIN_PARTIDA') && prevFase !== st.fase) {
+        const yoJugador = st.jugadores.find(j => j.id === miId);
+        if (yoJugador && yoJugador.apuesta === yoJugador.bazas) {
+          sonarAciertoRonda();
+        } else {
+          sonarFalloRonda();
+        }
+      }
+      prevFase = st.fase;
+
+      
       const puedeConfigurar = (st.fase === 'ESPERANDO' && st.esAnfitrion);
       document.getElementById('btnEmpezar').style.display = puedeConfigurar ? 'inline-block' : 'none';
       document.getElementById('configPartida').style.display = puedeConfigurar ? 'block' : 'none';
