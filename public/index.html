@@ -274,13 +274,24 @@
   </div>
 
   <script>
-    const socket = io();
-    socket.on('connect', () => {
-      const nombreGuardado = sessionStorage.getItem('pocha_nombre');
+       const socket = io();
+
+    function reconectarSiEsNecesario() {
+      const nombreGuardado = localStorage.getItem('pocha_nombre');
       if (nombreGuardado && document.getElementById('juego').style.display === 'block') {
         socket.emit('unirse', nombreGuardado);
       }
+    }
+
+    socket.on('connect', reconectarSiEsNecesario);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (!socket.connected) socket.connect();
+        reconectarSiEsNecesario();
+      }
     });
+
     
     let miId = null;
 
@@ -312,7 +323,7 @@
       const clave = document.getElementById('clave').value.trim();
       if (!nombre || !clave) return alert('Escribe tu nombre y la contraseña');
       if (clave !== '2026') return alert('Contraseña incorrecta');
-      sessionStorage.setItem('pocha_nombre', nombre);
+      localStorage.setItem('pocha_nombre', nombre);
       socket.emit('unirse', nombre);
       document.getElementById('login').style.display = 'none';
       document.getElementById('juego').style.display = 'block';
